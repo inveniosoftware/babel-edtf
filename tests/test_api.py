@@ -1,4 +1,5 @@
 # SPDX-FileCopyrightText: 2020-2024 CERN.
+# SPDX-FileCopyrightText: 2026 University of Münster.
 # SPDX-License-Identifier: MIT
 
 """Module tests."""
@@ -9,7 +10,13 @@ import pytest
 from edtf import Date, DateAndTime, Interval
 from edtf.parser.edtf_exceptions import EDTFParseException
 
-from babel_edtf import edtf_to_datetime, format_edtf, parse_edtf, parse_edtf_level0
+from babel_edtf import (
+    EDTFValueError,
+    edtf_to_datetime,
+    format_edtf,
+    parse_edtf,
+    parse_edtf_level0,
+)
 
 separator = "\u2009–\u2009"
 
@@ -105,6 +112,82 @@ def test_format_edtf_invalid():
 
     pytest.raises(ValueError, format_edtf, "2020?")
     pytest.raises(TypeError, format_edtf, 2020)
+
+
+@pytest.mark.parametrize(
+    "edtfstr,locale,format,expected",
+    [
+        # Unspecified digits in month or day
+        ("2020-XX", "en", "medium", "Jan 2020"),
+        ("2020-XX", "en", "long", "January 2020"),
+        ("2020-XX", "de", "medium", "Jan. 2020"),
+        ("2020-XX", "de", "long", "Januar 2020"),
+        ("2020-05-XX", "en", "medium", "May 1, 2020"),
+        ("2020-05-XX", "en", "long", "May 1, 2020"),
+        ("2020-05-XX", "de", "medium", "01.05.2020"),
+        ("2020-05-XX", "de", "long", "1. Mai 2020"),
+        ("1XXX-XX", "en", "medium", "Jan 1000"),
+        ("1XXX-XX", "de", "long", "Januar 1000"),
+        ("156X-12-25", "en", "medium", "Dec 25, 1560"),
+        ("156X-12-25", "de", "long", "25. Dezember 1560"),
+        ("15XX-12-XX", "en", "medium", "Dec 1, 1500"),
+        ("15XX-12-XX", "de", "long", "1. Dezember 1500"),
+        # Significant digits
+        ("1950S2", "en", "medium", "1950"),
+        ("1950S2", "de", "long", "1950"),
+        # Partial uncertain or approximate
+        ("2004-06~-11", "en", "medium", "Jun 11, 2004"),
+        ("2004-06~-11", "en", "long", "June 11, 2004"),
+        ("2004-06~-11", "de", "medium", "11.06.2004"),
+        ("2004-06~-11", "de", "long", "11. Juni 2004"),
+        ("2004-06-~01", "en", "medium", "Jun 1, 2004"),
+        ("2020?-06", "en", "medium", "Jun 2020"),
+        ("2020?-06", "de", "long", "Juni 2020"),
+        ("2020-05-?01", "de", "medium", "01.05.2020"),
+        # Level 2 intervals
+        ("201X/2021", "en", "medium", f"2010{separator}2021"),
+        ("201X/2021", "de", "medium", "2010–2021"),
+        ("2004-06-XX/2004-07-03", "en", "medium", f"Jun 1{separator}Jul 3, 2004"),
+        (
+            "2004-06-XX/2004-07-03",
+            "de",
+            "medium",
+            f"1. Juni{separator}3. Juli 2004",
+        ),
+        ("2020-05-XX/2021", "en", "long", f"May 1, 2020{separator}Dec 31, 2021"),
+        ("2004-06-~01/2004-06-~20", "en", "medium", f"Jun 1{separator}20, 2004"),
+        ("2004-06-~01/2004-06-~20", "de", "medium", "1.–20. Juni 2004"),
+        ("2004?-06-11/2004-06-~20", "en", "long", f"Jun 11{separator}20, 2004"),
+    ],
+)
+def test_format_edtf_current_output(edtfstr, locale, format, expected):
+    """Pin the output for values beyond level 0 that are formatted today."""
+    assert format_edtf(edtfstr, format=format, locale=locale) == expected
+
+
+@pytest.mark.parametrize(
+    "edtfstr",
+    [
+        # Date and time
+        "1985-04-12T23:20:30",
+        # Sets
+        "[1667,1668]",
+        "[..1760-12-03]",
+        "{1667,1668}",
+        # Exponential years and long years with significant digits
+        "Y17E7",
+        "Y-17E7",
+        "Y171010000S3",
+        # Not parsable
+        "/",
+        "201X/",
+        "2001-25/2002",
+        "2020-21?",
+    ],
+)
+def test_format_edtf_current_value_error(edtfstr):
+    """Pin the values that raise an EDTFValueError today."""
+    pytest.raises(EDTFValueError, format_edtf, edtfstr)
 
 
 def test_edtf_to_datetime():
