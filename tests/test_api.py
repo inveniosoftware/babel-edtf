@@ -214,6 +214,20 @@ def test_format_edtf_current_value_error(edtfstr):
     pytest.raises(EDTFValueError, format_edtf, edtfstr)
 
 
+@pytest.mark.parametrize(
+    "edtfstr",
+    [
+        # Level 2 seasons (quarters, quadrimesters, semesters)
+        "2001-25",
+        "2001-29",
+        "2001-41",
+    ],
+)
+def test_format_edtf_unsupported_level2(edtfstr):
+    """Test that unsupported EDTF level 2 values raise an EDTFValueError."""
+    pytest.raises(EDTFValueError, format_edtf, edtfstr)
+
+
 def test_edtf_to_datetime():
     """Test datetime conversion."""
     y = parse_edtf_level0("2020")

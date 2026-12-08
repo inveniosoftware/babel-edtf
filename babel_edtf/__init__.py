@@ -19,6 +19,7 @@ from edtf import (
     EDTFObject,
     Interval,
     Level1Interval,
+    Season,
     UncertainOrApproximate,
     UnspecifiedIntervalSection,
 )
@@ -172,7 +173,7 @@ def _unwrap(edtf_obj):
 
 def _format_date_like(edtf_date, format, locale, strict):
     """Format a single EDTF date, also used for the ends of an interval."""
-    if not isinstance(edtf_date, Date):
+    if not isinstance(edtf_date, Date) or isinstance(edtf_date, Season):
         raise EDTFValueError("This EDTF date is not supported.")
     return _format_edtf0_date(edtf_date, format, locale, strict)
 
@@ -240,7 +241,10 @@ def _validate_leap_year(edtf_date):
     if isinstance(edtf_date, UncertainOrApproximate):
         edtf_date = edtf_date.date
 
-    if isinstance(edtf_date, Date):
+    if isinstance(edtf_date, Season):
+        # Seasons have no month or day
+        return
+    elif isinstance(edtf_date, Date):
         if (
             edtf_date.precision == PRECISION_DAY
             and edtf_date.day == "29"
