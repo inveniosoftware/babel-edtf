@@ -174,6 +174,11 @@ def test_format_edtf_current_output(edtfstr, locale, format, expected):
         ("../2020-09-30", "en", "full", "until Wednesday, September 30, 2020"),
         # Custom format
         ("2020-11/..", "en", "yMd", "since 11/1/2020"),
+        # German
+        ("2020/", "de", "medium", "seit 2020"),
+        ("2020-09/..", "de", "long", "seit September 2020"),
+        ("../2020-09-30", "de", "medium", "bis 30.09.2020"),
+        ("/2020", "de_DE", "medium", "bis 2020"),
         # Locales without a catalog use the English messages
         ("2020/", "da", "medium", "since 2020"),
         ("2020-09/", "da", "long", "since september 2020"),
