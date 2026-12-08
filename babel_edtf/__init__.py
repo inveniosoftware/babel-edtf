@@ -1,4 +1,5 @@
 # SPDX-FileCopyrightText: 2020-2024 CERN.
+# SPDX-FileCopyrightText: 2026 University of Münster.
 # SPDX-License-Identifier: MIT
 
 """Localization of Extended Date Time Format (EDTF) level 0 strings."""
@@ -129,9 +130,19 @@ def format_edtf(edtf_level0=None, format="medium", locale=LC_TIME):
     locale = Locale.parse(locale)
 
     if isinstance(edtf_level0, Date):
-        return _format_edtf0_date(edtf_level0, format, locale, BOUND_LOWER)
+        return _format_date_like(edtf_level0, format, locale, BOUND_LOWER)
     elif isinstance(edtf_level0, Interval):
-        return _format_edtf0_interval_naive(edtf_level0, format, locale)
+        return _format_interval(edtf_level0, format, locale)
+
+
+def _format_date_like(edtf_date, format, locale, strict):
+    """Format a single EDTF date, also used for the ends of an interval."""
+    return _format_edtf0_date(edtf_date, format, locale, strict)
+
+
+def _format_interval(edtf_interval, format, locale):
+    """Format an EDTF interval."""
+    return _format_edtf0_interval_naive(edtf_interval, format, locale)
 
 
 def _format_edtf0_date(edtf_date, format, locale, strict):
