@@ -7,11 +7,21 @@
 import calendar
 import re
 from datetime import date as date_
+from functools import lru_cache
+from importlib.resources import files
 
 from babel import Locale
 from babel.dates import LC_TIME, format_date, format_interval, format_skeleton
+from babel.support import Translations
 from dateutil.parser import isoparse
-from edtf import Date, EDTFObject, Interval
+from edtf import (
+    Date,
+    EDTFObject,
+    Interval,
+    Level1Interval,
+    UncertainOrApproximate,
+    UnspecifiedIntervalSection,
+)
 from edtf import parse_edtf as edtf_parse_edtf
 from edtf import struct_time_to_datetime
 from edtf.parser.grammar import EDTFParseException, ParseException
@@ -135,14 +145,60 @@ def format_edtf(edtf_level0=None, format="medium", locale=LC_TIME):
         return _format_interval(edtf_level0, format, locale)
 
 
+@lru_cache(maxsize=None)
+def _translations(locale):
+    """Load the message catalog for a locale identifier.
+
+    Falls back to the English messages if there is no catalog.
+    """
+    return Translations.load(str(files(__package__) / "translations"), [locale])
+
+
+def _gettext(message, locale):
+    """Translate a message into the language of a `Locale` object."""
+    return _translations(str(locale)).gettext(message)
+
+
+def _unwrap(edtf_obj):
+    """Return the date of an interval end that has no qualifier.
+
+    The ends of a level 1 interval are always wrapped in an
+    ``UncertainOrApproximate`` object, even without ``?``, ``~`` or ``%``.
+    """
+    if type(edtf_obj) is UncertainOrApproximate and edtf_obj.ua is None:
+        return edtf_obj.date
+    return edtf_obj
+
+
 def _format_date_like(edtf_date, format, locale, strict):
     """Format a single EDTF date, also used for the ends of an interval."""
+    if not isinstance(edtf_date, Date):
+        raise EDTFValueError("This EDTF date is not supported.")
     return _format_edtf0_date(edtf_date, format, locale, strict)
 
 
 def _format_interval(edtf_interval, format, locale):
     """Format an EDTF interval."""
-    return _format_edtf0_interval_naive(edtf_interval, format, locale)
+    if type(edtf_interval) is not Level1Interval:
+        return _format_edtf0_interval_naive(edtf_interval, format, locale)
+
+    lower = _unwrap(edtf_interval.lower)
+    upper = _unwrap(edtf_interval.upper)
+    lower_open = isinstance(lower, UnspecifiedIntervalSection)
+    upper_open = isinstance(upper, UnspecifiedIntervalSection)
+
+    if lower_open and upper_open:
+        raise EDTFValueError("An EDTF interval needs at least one known end.")
+    elif upper_open:
+        start = _format_date_like(lower, format, locale, BOUND_LOWER)
+        return _gettext("since {start}", locale).format(start=start)
+    elif lower_open:
+        end = _format_date_like(upper, format, locale, BOUND_UPPER)
+        return _gettext("until {end}", locale).format(end=end)
+    elif type(lower) is Date and type(upper) is Date:
+        return _format_edtf0_interval_naive(Interval(lower, upper), format, locale)
+
+    raise EDTFValueError("This EDTF interval is not supported.")
 
 
 def _format_edtf0_date(edtf_date, format, locale, strict):
@@ -181,6 +237,9 @@ def _format_edtf0_interval_naive(edtf_interval, format, locale):
 
 def _validate_leap_year(edtf_date):
     """Validate that dates on the 29th of February are on leap years."""
+    if isinstance(edtf_date, UncertainOrApproximate):
+        edtf_date = edtf_date.date
+
     if isinstance(edtf_date, Date):
         if (
             edtf_date.precision == PRECISION_DAY

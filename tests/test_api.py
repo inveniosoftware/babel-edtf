@@ -103,13 +103,6 @@ def test_format_edtf(edtfstr, locale, format, expected):
 def test_format_edtf_invalid():
     """Test invalid values to format_edtf."""
     pytest.raises(ValueError, format_edtf, "invalid")
-
-    # With version 5.0.0, this is parsed as an interval,
-    # but `interval.lower` is of type `UncertainOrApproximate`,
-    # so the precision cannot be determined for formatting,
-    # hence the `AttributeError`.
-    pytest.raises(AttributeError, format_edtf, "2021/")
-
     pytest.raises(ValueError, format_edtf, "2020?")
     pytest.raises(TypeError, format_edtf, 2020)
 
@@ -163,6 +156,37 @@ def test_format_edtf_invalid():
 def test_format_edtf_current_output(edtfstr, locale, format, expected):
     """Pin the output for values beyond level 0 that are formatted today."""
     assert format_edtf(edtfstr, format=format, locale=locale) == expected
+
+
+@pytest.mark.parametrize(
+    "edtfstr,locale,format,expected",
+    [
+        # Unknown end
+        ("2020/", "en", "medium", "since 2020"),
+        ("/2020", "en", "medium", "until 2020"),
+        # Open end
+        ("2020/..", "en", "medium", "since 2020"),
+        ("../2020", "en", "medium", "until 2020"),
+        # Month and day precision
+        ("2020-09/", "en", "short", "since 9/2020"),
+        ("2020-09/", "en", "long", "since September 2020"),
+        ("../2020-09-30", "en", "medium", "until Sep 30, 2020"),
+        ("../2020-09-30", "en", "full", "until Wednesday, September 30, 2020"),
+        # Custom format
+        ("2020-11/..", "en", "yMd", "since 11/1/2020"),
+        # Locales without a catalog use the English messages
+        ("2020/", "da", "medium", "since 2020"),
+        ("2020-09/", "da", "long", "since september 2020"),
+    ],
+)
+def test_format_edtf_open_interval(edtfstr, locale, format, expected):
+    """Test intervals with an open or unknown end."""
+    assert format_edtf(edtfstr, format=format, locale=locale) == expected
+
+
+def test_format_edtf_open_interval_both_ends():
+    """Test that an interval needs at least one known end."""
+    pytest.raises(EDTFValueError, format_edtf, "../..")
 
 
 @pytest.mark.parametrize(
@@ -287,6 +311,10 @@ def test_parse_edtf(edtfstr, expected):
         ("2021-02-29"),
         ("2021-02-29/2020-11-15"),
         ("2020-09-01/2021-02-29"),
+        ("2021-02-29/"),
+        ("2021-02-29/.."),
+        ("/2021-02-29"),
+        ("2021-02-29?/2022"),
         # Badly formatted inputs
         ("123456789"),
         ("1234567890"),
