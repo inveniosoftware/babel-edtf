@@ -49,8 +49,35 @@ tests = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# see https://babel.pocoo.org/en/latest/messages.html#toml-configuration-format
+[tool.babel]
+[tool.babel.compile_catalog]
+directory = "babel_edtf/translations/"
+
+[tool.babel.extract_messages]
+project = "babel-edtf"
+copyright_holder = "CERN"
+msgid_bugs_address = "info@inveniosoftware.org"
+mapping_file = "pyproject.toml"
+output_file = "babel_edtf/translations/messages.pot"
+add_comments = "NOTE"
+
+[tool.babel.init_catalog]
+input_file = "babel_edtf/translations/messages.pot"
+output_dir = "babel_edtf/translations/"
+
+[[tool.babel.mappings]]
+method = "python"
+pattern = "**.py"
+encoding = "utf-8"
+
 [tool.hatch.version]
 path = "babel_edtf/version.py"
+
+[tool.hatch.build]
+artifacts = [
+  "*.mo",
+]
 
 [tool.hatch.build.targets.sdist]
 include = [
