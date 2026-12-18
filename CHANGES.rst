@@ -7,6 +7,10 @@
 Changes
 =======
 
+Version v1.3.1 (released 2026-12-18)
+
+- fix(ci): skip catalog compilation on release
+
 Version v1.3.0 (released 2026-12-18)
 
 - fix: format intervals with open or unknown ends

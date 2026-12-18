@@ -9,4 +9,4 @@ This file is imported by ``babel_edtf.__init__``,
 and parsed by ``setup.py``.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
