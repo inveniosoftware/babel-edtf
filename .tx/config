@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 University of Münster.
+# SPDX-License-Identifier: MIT
+
+# Workflow: backend extract, pull and compile
+# Requires an authenticated Transifex CLI.
+# 1) $ cd "$(git rev-parse --show-toplevel)"
+# 2) $ pybabel extract -F pyproject.toml -o babel_edtf/translations/messages.pot babel_edtf
+# 3) $ tx pull -a
+# 4) $ pybabel compile -d babel_edtf/translations
+
+# Optional workflow: push extracted sources
+# 1) $ cd "$(git rev-parse --show-toplevel)"
+# 2) $ tx push -s
+
+# Optional workflow: new backend language
+# 1) $ cd "$(git rev-parse --show-toplevel)"
+# 2) $ pybabel init -i babel_edtf/translations/messages.pot -d babel_edtf/translations -l <lang>
+# 3) Translate the PO file, then compile:
+#    $ pybabel compile -d babel_edtf/translations -l <lang>
+
+[main]
+host = https://app.transifex.com
+
+[o:inveniosoftware:p:invenio:r:babel-edtf-messages]
+file_filter = babel_edtf/translations/<lang>/LC_MESSAGES/messages.po
+source_file = babel_edtf/translations/messages.pot
+source_lang = en
+type = PO
