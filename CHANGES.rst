@@ -1,10 +1,16 @@
 ..
     SPDX-FileCopyrightText: 2020-2024 CERN.
     SPDX-FileCopyrightText: 2026 TU Wien.
+    SPDX-FileCopyrightText: 2026 KTH Royal Institute of Technology.
     SPDX-License-Identifier: MIT
 
 Changes
 =======
+
+Version v1.3.0 (released 2026-12-18)
+
+- fix: format intervals with open or unknown ends
+- fix(workflows): add relevant extras for tests workflow
 
 Version v1.2.2 (released 2026-07-16)
 
